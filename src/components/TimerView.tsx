@@ -5,7 +5,7 @@ import { useUndoDelete } from '../hooks/useUndoDelete'
 import { EVENTS, getEvent } from '../lib/events'
 import { formatMs, formatSolve, parseTyped, uid } from '../lib/format'
 import { useStore } from '../lib/store'
-import { bpa5, sessionStats, type Penalty } from '../lib/stats'
+import { bpa5, likelyMisstart, sessionStats, type Penalty } from '../lib/stats'
 import { useWca } from '../lib/wca'
 import { CubePreview } from './CubePreview'
 import { Menu } from './Menu'
@@ -37,7 +37,7 @@ export function TimerView({
   const [openAvg, setOpenAvg] = useState<{ end: number; size: number } | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [importing, setImporting] = useState(false)
-  const [notice, setNotice] = useState<string | null>(null)
+  const [notice, setNotice] = useState<{ text: string; warn?: boolean } | null>(null)
   const [justSolvedId, setJustSolvedId] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const [typed, setTyped] = useState('')
@@ -62,12 +62,18 @@ export function TimerView({
       }
       if (stats.averages[1].best !== null && improved('ao5')) messages.push('new best ao5')
       if (stats.averages[2].best !== null && improved('ao12')) messages.push('new best ao12')
-      setNotice(messages.length ? messages.join(', ').replace(/^n/, 'N') : null)
+      const flagged = likelyMisstart(solve, settings.flagUnder)
+      if (flagged) {
+        setNotice({
+          text: `Under ${settings.flagUnder} ${settings.flagUnder === 1 ? 'second' : 'seconds'}, probably a mis-start. Press Delete to remove it${settings.keepFlaggedScramble ? '; the scramble stays for a redo' : ''}.`,
+          warn: true,
+        })
+      } else setNotice(messages.length ? { text: messages.join(', ').replace(/^n/, 'N') } : null)
       dispatch({ type: 'addSolve', solve })
       setJustSolvedId(solve.id)
-      advance()
+      if (!flagged || !settings.keepFlaggedScramble) advance()
     },
-    [scramble, current.solves, stats, dispatch, advance],
+    [scramble, current.solves, stats, dispatch, advance, settings.flagUnder, settings.keepFlaggedScramble],
   )
 
   const timer = useTimer({
@@ -329,9 +335,13 @@ export function TimerView({
         )}
         <div className="under chrome">
           {notice && timer.phase === 'idle' && (
-            <p className="notice">
-              <Shape kind="triangle" className="yellow" size={12} />
-              {notice}
+            <p className={notice.warn ? 'notice is-warn' : 'notice'}>
+              {notice.warn ? (
+                <Shape kind="square" className="red" size={10} />
+              ) : (
+                <Shape kind="triangle" className="yellow" size={12} />
+              )}
+              {notice.text}
             </p>
           )}
           <dl className="glance">
@@ -435,7 +445,11 @@ export function TimerView({
           )}
         </header>
         {settings.sidePanel === 'times' ? (
-          <TimesList solves={current.solves} decimals={settings.decimals} onOpen={setOpenId}
+          <TimesList
+          solves={current.solves}
+          flagUnder={settings.flagUnder}
+          decimals={settings.decimals}
+          onOpen={setOpenId}
           onOpenAverage={(end, size) => setOpenAvg({ end, size })}
         />
         ) : (

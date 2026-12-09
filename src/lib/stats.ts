@@ -122,3 +122,8 @@ export function bpa5(solves: Solve[]): number | null {
   const last = solves.slice(-4).map(effective).sort((a, b) => a - b)
   return mean(last.slice(0, 3))
 }
+
+/** A solve under the warning threshold (seconds, from settings) is probably a mis-start. */
+export function likelyMisstart(s: Solve, flagUnder: number | null): boolean {
+  return flagUnder !== null && s.penalty !== 'dnf' && s.time < flagUnder * 1000
+}

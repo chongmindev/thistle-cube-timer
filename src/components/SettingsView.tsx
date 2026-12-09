@@ -100,6 +100,25 @@ export function SettingsView() {
             onChange={(v) => set({ runningDisplay: v })}
           />
         </Row>
+        <Row
+          title="Flag fast times"
+          detail="Warn after a solve under this many seconds, usually a mis-start, and mark it red in your times. Leave empty for no warning."
+        >
+          <FlagUnderInput value={s.flagUnder} onChange={(flagUnder) => set({ flagUnder })} />
+        </Row>
+        {s.flagUnder !== null && (
+          <Row title="After a flagged solve" detail="Keep the scramble to redo it, or move on to a new one.">
+            <Choice
+              name="flagged-scramble"
+              value={s.keepFlaggedScramble ? 'keep' : 'new'}
+              options={[
+                { value: 'keep', label: 'Same scramble' },
+                { value: 'new', label: 'New scramble' },
+              ]}
+              onChange={(v) => set({ keepFlaggedScramble: v === 'keep' })}
+            />
+          </Row>
+        )}
         <Row title="Decimals">
           <Choice
             name="decimals"
@@ -197,6 +216,34 @@ export function SettingsView() {
         {importMessage && <p className="notice">{importMessage}</p>}
       </section>
     </div>
+  )
+}
+
+/** Seconds, edited as text so "1." survives mid-typing; empty means off. */
+function FlagUnderInput({ value, onChange }: { value: number | null; onChange: (v: number | null) => void }) {
+  const [draft, setDraft] = useState(value === null ? '' : String(value))
+  const commit = (text: string) => {
+    const t = text.trim()
+    if (t === '') return onChange(null)
+    const n = Number(t)
+    if (Number.isFinite(n) && n > 0) onChange(Math.round(n * 100) / 100)
+  }
+  return (
+    <label className="seconds-input">
+      <input
+        value={draft}
+        onChange={(e) => {
+          setDraft(e.target.value)
+          commit(e.target.value)
+        }}
+        onBlur={() => setDraft(value === null ? '' : String(value))}
+        placeholder="Off"
+        inputMode="decimal"
+        autoComplete="off"
+        aria-label="Flag times under, in seconds"
+      />
+      seconds
+    </label>
   )
 }
 

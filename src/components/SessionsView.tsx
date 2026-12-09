@@ -117,7 +117,11 @@ export function SessionsView({
           {stats.dnfs > 0 && `, ${stats.dnfs} DNF`}
         </p>
 
-        <TimesList solves={current.solves} decimals={decimals} onOpen={setOpenId}
+        <TimesList
+          solves={current.solves}
+          flagUnder={state.settings.flagUnder}
+          decimals={decimals}
+          onOpen={setOpenId}
           onOpenAverage={(end, size) => setOpenAvg({ end, size })}
         />
       </article>

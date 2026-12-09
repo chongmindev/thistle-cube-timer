@@ -26,6 +26,8 @@ export interface Settings {
   wcaId: string | null
   keepActivity: boolean // cleared and deleted solves still count in the activity graph
   sidePanel: 'times' | 'stats' // what the timer's right column shows
+  flagUnder: number | null // seconds; faster solves get a mis-start warning, null for none
+  keepFlaggedScramble: boolean // a flagged solve keeps its scramble so you can redo it
 }
 
 export interface State {
@@ -48,6 +50,8 @@ export const DEFAULT_SETTINGS: Settings = {
   wcaId: null,
   keepActivity: true,
   sidePanel: 'times',
+  flagUnder: 2,
+  keepFlaggedScramble: true,
 }
 
 const STORAGE_KEY = 'cube-timer:v1'
