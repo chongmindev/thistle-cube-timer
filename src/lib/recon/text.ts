@@ -1,20 +1,30 @@
 import type { Recon, Solve } from '../stats'
 import { effective } from '../stats'
-import { moveCount, parseAlg } from './cube'
+import { apply, moveCount, parseAlg, solvedState } from './cube'
+import { labelSteps } from './suggest'
+
+/** Step labels worked out from the moves, so older reconstructions get the current naming. */
+export function reconLabels(recon: Recon, scramble: string): string[] {
+  return labelSteps(apply(solvedState(), scramble), recon.steps)
+}
 
 /** One line per step, as cubers write reconstructions: "R U R' // 1st pair". */
-export function reconLines(recon: Recon): string[] {
-  return recon.steps.filter((s) => s.moves.trim()).map((s) => (s.label ? `${s.moves} // ${s.label}` : s.moves))
+export function reconLines(recon: Recon, scramble: string): string[] {
+  const labels = reconLabels(recon, scramble)
+  return recon.steps
+    .map((s, i) => ({ moves: s.moves.trim(), label: labels[i] }))
+    .filter((s) => s.moves)
+    .map((s) => (s.label ? `${s.moves} // ${s.label}` : s.moves))
 }
 
 export function reconMoves(recon: Recon): number {
   return recon.steps.reduce((n, s) => n + moveCount(parseAlg(s.moves) ?? []), 0)
 }
 
-/** "52 moves, 6.2 TPS" (TPS left out for DNFs). */
+/** "33 STM, 6.86 TPS" (TPS left out for DNFs). Rotations are free and slices count once. */
 export function reconSummary(recon: Recon, solve: Solve): string {
   const moves = reconMoves(recon)
   const time = effective(solve)
-  const tps = time !== Infinity && solve.time > 0 ? `, ${(moves / (solve.time / 1000)).toFixed(1)} TPS` : ''
-  return `${moves} moves${tps}`
+  const tps = time !== Infinity && solve.time > 0 ? `, ${(moves / (solve.time / 1000)).toFixed(2)} TPS` : ''
+  return `${moves} STM${tps}`
 }

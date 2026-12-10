@@ -175,10 +175,10 @@ export async function drawCard(data: CardData): Promise<HTMLCanvasElement> {
 /** Plain text version for pasting into chats. */
 export function cardText(d: CardData): string {
   const time = d.penalty === '+2' ? `${d.time.replace(/\+$/, '')} (+2)` : d.time
-  const lines = [`${d.event}: ${time}`]
+  const lines = [`${time} ${d.event} single`]
 
   lines.push('', d.scramble)
-  if (d.recon) lines.push('', ...d.recon.lines, d.recon.summary)
+  if (d.recon) lines.push('', ...d.recon.lines, '', d.recon.summary)
   lines.push('', 'Timed with Thistle')
   return lines.join('\n')
 }

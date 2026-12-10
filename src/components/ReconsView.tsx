@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { getEvent } from '../lib/events'
 import { formatDate, formatSolve } from '../lib/format'
-import { reconSummary } from '../lib/recon/text'
+import { reconLabels, reconSummary } from '../lib/recon/text'
 import { useStore } from '../lib/store'
 
 const capitalize = (s: string) => s[0].toUpperCase() + s.slice(1)
@@ -48,8 +48,8 @@ export function ReconsView({ onOpen }: { onOpen: (sessionId: string, solveId: st
                   </button>
                 </td>
                 <td className="recons-steps">
-                  {recon.steps
-                    .map((s) => s.label)
+                  {reconLabels(recon, solve.scramble)
+                    .slice(1)
                     .filter(Boolean)
                     .map(capitalize)
                     .join(', ') || '-'}

@@ -5,11 +5,12 @@ import {
   apply,
   holdRotation,
   parseAlg,
+  solvedPairs,
   solvedState,
   type State,
 } from '../lib/recon/cube'
 import { reconLines, reconSummary } from '../lib/recon/text'
-import { crossColor, describeStep, stageOf } from '../lib/recon/suggest'
+import { crossColor, describeStep, labelSteps, stageOf } from '../lib/recon/suggest'
 import { useSuggestions } from '../lib/recon/useSuggestions'
 import type { Recon, Solve } from '../lib/stats'
 import { Cube3D } from './Cube3D'
@@ -17,6 +18,12 @@ import { LastLayerCase } from './FaceletNet'
 import { COLORS } from './ScrambleNet'
 
 const capitalize = (s: string) => s[0].toUpperCase() + s.slice(1)
+
+/** What a step does, for the line under the moves field. */
+function checkText(c: { label: string; warning: string | null }): string {
+  const what = c.label === 'setup' ? 'Sets up a later step.' : c.label ? `${capitalize(c.label)}.` : ''
+  return [what, c.warning].filter(Boolean).join(' ')
+}
 
 const FACE_FOR_COLOR = ['U', 'R', 'F', 'D', 'L', 'B'] as const
 const OPPOSITE = [3, 4, 5, 0, 1, 2]
@@ -37,7 +44,12 @@ export function ReconstructView({
   onSave: (recon: Recon | undefined) => void
   onClose: () => void
 }) {
-  const [steps, setSteps] = useState(solve.recon?.steps ?? [])
+  // Labels are worked out again on open, so reconstructions saved under older rules read the current way.
+  const [steps, setSteps] = useState(() => {
+    const saved = solve.recon?.steps ?? []
+    const labels = labelSteps(apply(solvedState(), solve.scramble), saved)
+    return saved.map((s, i) => ({ ...s, label: labels[i] }))
+  })
   const [input, setInput] = useState('')
   const [pairPick, setPairPick] = useState<string | null>(null)
   const [bottom, setBottom] = useState<number | null>(null)
@@ -86,26 +98,19 @@ export function ReconstructView({
     setInput(moves)
     setViewing(null)
   }
+  // Any change can alter what later steps do, so every label is worked out again from the moves.
   const edit = (next: typeof steps) => {
-    setSteps(next)
+    const labels = labelSteps(scrambled, next)
+    setSteps(next.map((s, i) => ({ ...s, label: labels[i] })))
     setViewing(null)
-  }
-  // Steps after a changed one may now do something else, so their labels are worked out again.
-  const relabel = (list: typeof steps, from: number) => {
-    let s = after(list, from)
-    return list.map((step, i) => {
-      if (i < from) return step
-      const next = step.moves.trim() ? apply(s, step.moves) : s
-      const label = i === 0 ? step.label : describeStep(s, next).label
-      s = next
-      return { ...step, label }
-    })
   }
   const saveStep = (i: number) => {
     if (draftParsed === null || (i > 0 && !draftMoves)) return
-    edit(relabel(steps.map((s, j) => (j === i ? { ...s, moves: draftMoves } : s)), i))
+    edit(steps.map((s, j) => (j === i ? { ...s, moves: draftMoves } : s)))
   }
-  const deleteStep = (i: number) => edit(relabel(steps.filter((_, j) => j !== i), i))
+  const deleteStep = (i: number) => edit(steps.filter((_, j) => j !== i))
+  // Pairs already solved when you started, so the first step can count them as free.
+  const freeAt = (i: number) => (i === 1 ? solvedPairs(after(steps, 1)).length : 0)
   const editing = typeof viewing === 'number' ? viewing : null
   const draftCheck = (() => {
     if (editing === null) return null
@@ -113,11 +118,11 @@ export function ReconstructView({
     if (editing === 0) return { text: draftMoves ? `Held with ${draftMoves}.` : 'Held as scrambled.', warn: false }
     if (!draftMoves) return { text: 'Type the moves for this step, or delete it.', warn: true }
     const before = after(steps, editing)
-    const c = describeStep(before, apply(before, draftMoves))
-    return { text: [c.label && `Solves the ${c.label}.`, c.warning].filter(Boolean).join(' ') || 'Later steps stay as they are.', warn: !!c.warning }
+    const c = describeStep(before, apply(before, draftMoves), freeAt(editing))
+    return { text: checkText(c) || 'Later steps stay as they are.', warn: !!c.warning }
   })()
   const check =
-    stage === 'hold' || !parsed || !parsed.length ? null : describeStep(current, preview)
+    stage === 'hold' || !parsed || !parsed.length ? null : describeStep(current, preview, freeAt(steps.length))
 
   const job = stage === 'hold' ? 'hold' : stage === 'cross' ? 'cross' : stage === 'f2l' ? 'f2l' : stage === 'done' ? null : 'll'
   const holdInfo = useSuggestions(stage === 'hold' ? 'hold' : null, scrambled)
@@ -132,13 +137,12 @@ export function ReconstructView({
     if (parsed === null) return
     const moves = parsed.join(' ')
     if (stage !== 'hold' && !moves) return
-    const label = stage === 'hold' ? 'inspection' : describeStep(current, preview).label
-    edit([...steps, { moves, label }])
+    edit([...steps, { moves, label: '' }])
     setInput('')
     setPairPick(null)
   }
 
-  const lines = reconLines({ steps, done })
+  const lines = reconLines({ steps, done }, solve.scramble)
   const summary = reconSummary({ steps, done }, solve)
 
   return (
@@ -437,7 +441,7 @@ export function ReconstructView({
                         ? `Held with ${input.trim()}.`
                         : 'Held as scrambled.'
                       : check
-                        ? [check.label && `Solves the ${check.label}.`, check.warning].filter(Boolean).join(' ')
+                        ? checkText(check)
                         : ''}
                 </p>
                 <button

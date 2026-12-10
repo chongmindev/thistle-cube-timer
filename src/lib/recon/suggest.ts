@@ -4,6 +4,7 @@
 
 import { F2L_ALGS, OLL, PLL } from './algs'
 import {
+  COLOR_NAMES,
   SLOT_NAMES,
   apply,
   applyMoves,
@@ -23,6 +24,7 @@ import {
   slotOfPair,
   slotPair,
   slotsHolding,
+  solvedCrossEdges,
   solvedPairs,
   SLOTS,
   D,
@@ -44,30 +46,96 @@ export function stageOf(s: State): Stage {
 
 const ORDINAL = ['1st', '2nd', '3rd', '4th']
 const CROSS_LABEL = ['cross', 'x-cross', 'xx-cross', 'xxx-cross', 'xxxx-cross']
+const FINAL_U = ['U', "U'", 'U2']
 
-/** Names a step by what it solved, and warns when it undid something. */
-export function describeStep(before: State, after: State): { label: string; warning: string | null } {
+/** "red", "red and green", "red, green and blue". */
+function list(names: string[]): string {
+  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
+}
+
+/**
+ * Names a step by what it solved, the way cubers write reconstructions, and warns when it undid
+ * something. Works for plain CFOP and freer orders alike: cross edges and pairs solved before the
+ * cross is done are named by color, the step that finishes the cross says how many pairs came with
+ * it, and pairs after that are counted. `free` is how many pairs were solved before the first step,
+ * so that step can mention them.
+ */
+export function describeStep(before: State, after: State, free = 0): { label: string; warning: string | null } {
   const pb = solvedPairs(before)
   const pa = solvedPairs(after)
   const lost = crossSolved(before) && !crossSolved(after) ? 'This breaks the cross.' : null
   const lostPair = pb.some((p) => !pa.includes(p)) ? 'This breaks a solved pair.' : null
   const warning = lost ?? lostPair
 
-  if (isSolved(after) && !isSolved(before)) {
-    if (ollSolved(before)) return { label: 'PLL', warning }
-    if (f2lSolved(before)) return { label: 'LL', warning }
-  }
-  if (ollSolved(after) && !ollSolved(before) && f2lSolved(before)) return { label: 'OLL', warning }
-  if (crossSolved(after) && !crossSolved(before)) return { label: CROSS_LABEL[pa.length], warning }
-  if (crossSolved(after)) {
-    const added = pa.length - pb.filter((p) => pa.includes(p)).length
-    if (added > 0) {
-      const start = pa.length - added
-      const names = Array.from({ length: added }, (_, i) => ORDINAL[start + i])
-      return { label: `${names.join(' + ')} pair`, warning }
+  // Last layer.
+  if (f2lSolved(before) && !isSolved(before)) {
+    if (isSolved(after)) {
+      if (ollSolved(before)) {
+        const pll = lastLayerSuggestions(before).name
+        return { label: pll ?? 'PLL', warning }
+      }
+      const oll = lastLayerSuggestions(before).name
+      return { label: oll ? `${oll}, PLL skip` : 'LL', warning }
+    }
+    if (ollSolved(after) && !ollSolved(before)) {
+      // An OLL that leaves only a U turn is a PLL skip, but that's the next step's to name.
+      return { label: lastLayerSuggestions(before).name ?? 'OLL', warning }
     }
   }
-  return { label: '', warning: warning ?? 'This doesn’t solve anything new yet.' }
+  if (ollSolved(before) && isSolved(after)) return { label: 'PLL skip', warning }
+
+  // F2L, in any order.
+  const eb = solvedCrossEdges(before)
+  const ea = solvedCrossEdges(after)
+  const newEdges = ea.filter((c) => !eb.includes(c))
+  const newPairs = pa.filter((p) => !pb.includes(p))
+  const parts: string[] = []
+  if (crossSolved(after) && !crossSolved(before)) {
+    // Most of the cross in one go reads as "cross"; finishing it off names the edge.
+    const cross = CROSS_LABEL[pa.length]
+    parts.push(newEdges.length >= 3 ? cross : `${list(newEdges.map((c) => COLOR_NAMES[c]))} cross edge${newEdges.length > 1 ? 's' : ''} (${cross})`)
+  } else {
+    if (newEdges.length)
+      parts.push(`${list(newEdges.map((c) => COLOR_NAMES[c]))} cross edge${newEdges.length > 1 ? 's' : ''}`)
+    if (newPairs.length && crossSolved(after)) {
+      const start = pa.length - newPairs.length
+      parts.push(`${Array.from({ length: newPairs.length }, (_, i) => ORDINAL[start + i]).join(' + ')} pair`)
+    } else if (newPairs.length && !newEdges.length) {
+      parts.push(`${list(newPairs.map(pairName))} pair${newPairs.length > 1 ? 's' : ''}`)
+    }
+  }
+  // Pairs that came along with a cross edge, or were there before the first step, are free.
+  const freeHere = (newEdges.length && !crossSolved(after) ? newPairs.length : 0) + free
+  if (parts.length && freeHere) parts[parts.length - 1] += ` (${freeHere} free pair${freeHere > 1 ? 's' : ''})`
+  if (parts.length) {
+    const label = parts.join(', ')
+    if (f2lSolved(after) && !f2lSolved(before)) {
+      if (isSolved(after) || FINAL_U.some((m) => isSolved(apply(after, m)))) return { label: `${label}, LL skip`, warning }
+      if (ollSolved(after)) return { label: `${label}, OLL skip`, warning }
+    }
+    return { label, warning }
+  }
+  return { label: warning ? '' : 'setup', warning }
+}
+
+/**
+ * Labels for every step, worked out from the moves, so saved reconstructions pick up label changes.
+ * The first step is how the cube was held.
+ */
+export function labelSteps(scrambled: State, steps: { moves: string }[]): string[] {
+  let s = scrambled
+  let free = -1
+  return steps.map((step, i) => {
+    const moves = step.moves.trim() ? parseAlg(step.moves) : []
+    const next = moves ? applyMoves(s, moves) : s
+    let label = 'inspection'
+    if (i > 0) {
+      if (free < 0) free = solvedPairs(s).length
+      label = moves ? describeStep(s, next, i === 1 ? free : 0).label : ''
+    }
+    s = next
+    return label
+  })
 }
 
 // ---- Hold and cross ---------------------------------------------------------------------------

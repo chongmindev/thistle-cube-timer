@@ -239,6 +239,14 @@ export function crossSolved(s: State): boolean {
   return CROSS_EDGES.every((p) => pieceSolved(s, p))
 }
 
+/** The side color of each solved cross edge, so a step can be named "red cross edge". */
+export function solvedCrossEdges(s: State): number[] {
+  return CROSS_EDGES.filter((p) => pieceSolved(s, p)).map((p) => {
+    const side = stickersAt(p).find((i) => FACE_OF[i] !== D)!
+    return center(s, FACE_OF[side])
+  })
+}
+
 export function slotSolved(s: State, slot: Slot): boolean {
   return pieceSolved(s, slotCorner(slot)) && pieceSolved(s, slotEdge(slot))
 }
