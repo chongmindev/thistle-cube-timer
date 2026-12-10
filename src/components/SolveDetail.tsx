@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { formatDate, formatSolve } from '../lib/format'
 import { reconLines, reconSummary } from '../lib/recon/text'
 import { cardText, drawCard, type CardData } from '../lib/shareCard'
+import { useStore } from '../lib/store'
 import { effective, type Penalty, type Solve } from '../lib/stats'
 
 const PENALTIES: { value: Penalty; label: string }[] = [
@@ -33,6 +34,8 @@ export function SolveDetail({
   onReconstruct?: () => void
 }) {
   const solve = solves[index]
+  const { state, dispatch } = useStore()
+  const labels = state.settings.reconLabels
   const [status, setStatus] = useState<string | null>(null)
   const [card, setCard] = useState<{ url: string; blob: Blob } | null>(null)
   const [shareAs, setShareAs] = useState<'text' | 'image'>('text')
@@ -54,9 +57,9 @@ export function SolveDetail({
       isBest: solve.penalty !== 'dnf' && effective(solve) === best,
       solveNumber: index + 1,
       session: sessionName,
-      recon: solve.recon?.done ? { lines: reconLines(solve.recon, solve.scramble), summary: reconSummary(solve.recon, solve) } : undefined,
+      recon: solve.recon?.done ? { lines: reconLines(solve.recon, solve.scramble, labels), summary: reconSummary(solve.recon, solve) } : undefined,
     }
-  }, [solves, solve, index, eventName, sessionName, decimals])
+  }, [solves, solve, index, eventName, sessionName, decimals, labels])
 
   // Redraw the card whenever what's on it changes.
   useEffect(() => {
@@ -145,9 +148,21 @@ export function SolveDetail({
           <section className="sheet-section">
             <div className="side-head">
               <h3>Reconstruction</h3>
-              <button className="text-button" onClick={onReconstruct}>
-                {solve.recon ? (solve.recon.done ? 'Edit' : 'Continue') : 'Reconstruct'}
-              </button>
+              <div className="recon-head-actions">
+                {solve.recon?.done && (
+                  <button
+                    className="toggle"
+                    aria-pressed={labels}
+                    onClick={() => dispatch({ type: 'updateSettings', patch: { reconLabels: !labels } })}
+                    title="Show what each step solves after // in the reconstruction and share text"
+                  >
+                    Labels
+                  </button>
+                )}
+                <button className="text-button" onClick={onReconstruct}>
+                  {solve.recon ? (solve.recon.done ? 'Edit' : 'Continue') : 'Reconstruct'}
+                </button>
+              </div>
             </div>
             {solve.recon?.done ? (
               <>

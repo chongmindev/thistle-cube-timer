@@ -28,6 +28,7 @@ export interface Settings {
   sidePanel: 'times' | 'stats' // what the timer's right column shows
   flagUnder: number | null // seconds; faster solves get a mis-start warning, null for none
   keepFlaggedScramble: boolean // a flagged solve keeps its scramble so you can redo it
+  reconLabels: boolean // reconstructions show '// label' comments after each step
 }
 
 export interface State {
@@ -52,6 +53,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sidePanel: 'times',
   flagUnder: 2,
   keepFlaggedScramble: true,
+  reconLabels: true,
 }
 
 const STORAGE_KEY = 'cube-timer:v1'

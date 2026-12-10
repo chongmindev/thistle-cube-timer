@@ -701,6 +701,12 @@ kbd {
   gap: 1rem;
 }
 
+.recon-head-actions {
+  display: flex;
+  align-items: baseline;
+  gap: 1.25rem;
+}
+
 .side-head h2 {
   font-size: 1.1rem;
   font-weight: 700;

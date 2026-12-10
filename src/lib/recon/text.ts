@@ -8,9 +8,9 @@ export function reconLabels(recon: Recon, scramble: string): string[] {
   return labelSteps(apply(solvedState(), scramble), recon.steps)
 }
 
-/** One line per step, as cubers write reconstructions: "R U R' // 1st pair". */
-export function reconLines(recon: Recon, scramble: string): string[] {
-  const labels = reconLabels(recon, scramble)
+/** One line per step, as cubers write reconstructions: "R U R' // 1st pair", or just the moves. */
+export function reconLines(recon: Recon, scramble: string, withLabels = true): string[] {
+  const labels = withLabels ? reconLabels(recon, scramble) : recon.steps.map(() => '')
   return recon.steps
     .map((s, i) => ({ moves: s.moves.trim(), label: labels[i] }))
     .filter((s) => s.moves)

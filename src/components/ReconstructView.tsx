@@ -13,6 +13,7 @@ import { reconLines, reconSummary } from '../lib/recon/text'
 import { crossColor, describeStep, labelSteps, stageOf } from '../lib/recon/suggest'
 import { useSuggestions } from '../lib/recon/useSuggestions'
 import type { Recon, Solve } from '../lib/stats'
+import { useStore } from '../lib/store'
 import { Cube3D } from './Cube3D'
 import { LastLayerCase } from './FaceletNet'
 import { COLORS } from './ScrambleNet'
@@ -44,6 +45,7 @@ export function ReconstructView({
   onSave: (recon: Recon | undefined) => void
   onClose: () => void
 }) {
+  const labelsOn = useStore().state.settings.reconLabels
   // Labels are worked out again on open, so reconstructions saved under older rules read the current way.
   const [steps, setSteps] = useState(() => {
     const saved = solve.recon?.steps ?? []
@@ -142,7 +144,7 @@ export function ReconstructView({
     setPairPick(null)
   }
 
-  const lines = reconLines({ steps, done }, solve.scramble)
+  const lines = reconLines({ steps, done }, solve.scramble, labelsOn)
   const summary = reconSummary({ steps, done }, solve)
 
   return (
