@@ -29,6 +29,8 @@ export interface Settings {
   flagUnder: number | null // seconds; faster solves get a mis-start warning, null for none
   keepFlaggedScramble: boolean // a flagged solve keeps its scramble so you can redo it
   reconLabels: boolean // reconstructions show '// label' comments after each step
+  reconMoves: boolean // reconstructions show the move count
+  reconTps: boolean // reconstructions show TPS
 }
 
 export interface State {
@@ -54,6 +56,8 @@ export const DEFAULT_SETTINGS: Settings = {
   flagUnder: 2,
   keepFlaggedScramble: true,
   reconLabels: true,
+  reconMoves: true,
+  reconTps: true,
 }
 
 const STORAGE_KEY = 'cube-timer:v1'

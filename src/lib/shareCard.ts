@@ -178,7 +178,7 @@ export function cardText(d: CardData): string {
   const lines = [`${time} ${d.event} single`]
 
   lines.push('', d.scramble)
-  if (d.recon) lines.push('', ...d.recon.lines, '', d.recon.summary)
+  if (d.recon) lines.push('', ...d.recon.lines, ...(d.recon.summary ? ['', d.recon.summary] : []))
   lines.push('', 'Timed with Thistle')
   return lines.join('\n')
 }

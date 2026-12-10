@@ -701,12 +701,6 @@ kbd {
   gap: 1rem;
 }
 
-.recon-head-actions {
-  display: flex;
-  align-items: baseline;
-  gap: 1.25rem;
-}
-
 .side-head h2 {
   font-size: 1.1rem;
   font-weight: 700;
@@ -909,7 +903,8 @@ kbd {
   top: 0;
   right: 0;
   bottom: 0;
-  width: min(28rem, 100%);
+  /* Sized so the panel from its top to the move count is about 9:16, an Instagram story. */
+  width: min(26rem, 100%);
   overflow-y: auto;
   background: var(--paper);
   border-left: var(--rule) solid var(--ink);
@@ -939,7 +934,7 @@ kbd {
 }
 
 .sheet-time {
-  font-size: 5rem;
+  font-size: 6rem;
   font-weight: 400;
   letter-spacing: -0.035em;
   line-height: 1;
@@ -2068,6 +2063,42 @@ a.text-button {
   display: flex;
   flex-wrap: wrap;
   gap: 1.5rem;
+}
+
+.sheet .share-text {
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+/* Display options that shouldn't draw the eye or show up in a screenshot. */
+.quiet-toggles {
+  display: flex;
+  gap: 1rem;
+  margin-top: 0.75rem;
+  font-size: 0.75rem;
+}
+
+.quiet-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  color: var(--hairline);
+  font-weight: 500;
+}
+
+.quiet-toggle[aria-pressed='true'] {
+  color: var(--muted);
+}
+
+.quiet-toggle::before {
+  content: '';
+  width: 0.5em;
+  height: 0.5em;
+  border: 1px solid currentColor;
+}
+
+.quiet-toggle[aria-pressed='true']::before {
+  background: currentColor;
 }
 
 .share-status {

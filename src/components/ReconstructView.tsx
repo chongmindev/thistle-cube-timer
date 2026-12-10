@@ -45,7 +45,7 @@ export function ReconstructView({
   onSave: (recon: Recon | undefined) => void
   onClose: () => void
 }) {
-  const labelsOn = useStore().state.settings.reconLabels
+  const { reconLabels: labelsOn, reconMoves, reconTps } = useStore().state.settings
   // Labels are worked out again on open, so reconstructions saved under older rules read the current way.
   const [steps, setSteps] = useState(() => {
     const saved = solve.recon?.steps ?? []
@@ -145,7 +145,7 @@ export function ReconstructView({
   }
 
   const lines = reconLines({ steps, done }, solve.scramble, labelsOn)
-  const summary = reconSummary({ steps, done }, solve)
+  const summary = reconSummary({ steps, done }, solve, { moves: reconMoves, tps: reconTps })
 
   return (
     <div className="recon-view">
@@ -287,7 +287,7 @@ export function ReconstructView({
             <div className="recon-done">
               <h2>Reconstruction</h2>
               <pre className="share-text">{lines.join('\n')}</pre>
-              <p>{summary}</p>
+              {summary && <p>{summary}</p>}
               <button className="text-button" onClick={onClose}>
                 Done
               </button>

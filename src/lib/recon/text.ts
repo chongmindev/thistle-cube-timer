@@ -21,10 +21,15 @@ export function reconMoves(recon: Recon): number {
   return recon.steps.reduce((n, s) => n + moveCount(parseAlg(s.moves) ?? []), 0)
 }
 
-/** "33 STM, 6.86 TPS" (TPS left out for DNFs). Rotations are free and slices count once. */
-export function reconSummary(recon: Recon, solve: Solve): string {
+/**
+ * "33 STM, 6.86 TPS", or either half (TPS left out for DNFs). Empty when both are turned off.
+ * Rotations are free and slices count once.
+ */
+export function reconSummary(recon: Recon, solve: Solve, show = { moves: true, tps: true }): string {
   const moves = reconMoves(recon)
   const time = effective(solve)
-  const tps = time !== Infinity && solve.time > 0 ? `, ${(moves / (solve.time / 1000)).toFixed(2)} TPS` : ''
-  return `${moves} STM${tps}`
+  const parts: string[] = []
+  if (show.moves) parts.push(`${moves} STM`)
+  if (show.tps && time !== Infinity && solve.time > 0) parts.push(`${(moves / (solve.time / 1000)).toFixed(2)} TPS`)
+  return parts.join(', ')
 }
