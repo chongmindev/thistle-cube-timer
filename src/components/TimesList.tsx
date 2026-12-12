@@ -26,7 +26,7 @@ export function TimesList({
       <button
         className="times-avg"
         onClick={() => onOpenAverage(end, size)}
-        aria-label={`ao${size} ending at solve ${end + 1}`}
+        aria-label={`${size === 3 ? "mo" : "ao"}${size} ending at solve ${end + 1}`}
       >
         {formatMs(value, decimals)}
       </button>

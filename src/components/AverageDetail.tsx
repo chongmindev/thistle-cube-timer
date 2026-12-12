@@ -28,7 +28,7 @@ export function AverageDetail({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const label = `ao${size}`;
+  const label = size === 3 ? "mo3" : `ao${size}`;
   const first = end - size + 1;
 
   const average = useMemo(
@@ -38,8 +38,8 @@ export function AverageDetail({
 
   const text = useMemo(() => {
     const window = solves.slice(first, end + 1);
-    // Same trim as the average itself: the best and worst 5%, at least one each.
-    const trim = Math.ceil(size * 0.05);
+    // Same trim as the average itself: the best and worst 5%, at least one each (none for mo3).
+    const trim = size === 3 ? 0 : Math.ceil(size * 0.05);
     const order = window
       .map((s, i) => ({ i, t: effective(s) }))
       .sort((a, b) => a.t - b.t);

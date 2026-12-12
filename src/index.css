@@ -873,7 +873,8 @@ kbd {
 }
 
 .times-time:hover,
-.times-avg:hover {
+.times-avg:hover,
+.stat-link:hover {
   color: var(--blue);
 }
 

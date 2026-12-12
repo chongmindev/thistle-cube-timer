@@ -454,7 +454,13 @@ export function TimerView({
         />
         ) : (
           <div role="tabpanel">
-            <StatsTable solves={current.solves} stats={stats} decimals={settings.decimals} />
+            <StatsTable
+              solves={current.solves}
+              stats={stats}
+              decimals={settings.decimals}
+              onOpenSolve={setOpenId}
+              onOpenAverage={(end, size) => setOpenAvg({ end, size })}
+            />
             <p className="side-note">
               {stats.count} solves, mean {formatMs(stats.mean, settings.decimals)}
               {stats.dnfs > 0 && `, ${stats.dnfs} DNF`}

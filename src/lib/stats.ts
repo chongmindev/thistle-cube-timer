@@ -42,6 +42,8 @@ export interface AvgStat {
   size: number
   current: number | null
   best: number | null
+  /** Index of the last solve in the best average, or -1. */
+  bestEnd: number
 }
 
 const SIZES: [string, number][] = [
@@ -89,23 +91,33 @@ export function rolling(solves: Solve[], size: number): (number | null)[] {
 }
 
 function minOf(values: (number | null)[]): number | null {
-  let best: number | null = null
-  for (const v of values) if (v !== null && (best === null || v < best)) best = v
-  return best
+  const i = minIndex(values)
+  return i < 0 ? null : values[i]
+}
+
+/** Index of the smallest non-null value (the earliest on ties), or -1. */
+function minIndex(values: (number | null)[]): number {
+  let at = -1
+  values.forEach((v, i) => {
+    if (v !== null && (at < 0 || v < (values[at] as number))) at = i
+  })
+  return at
 }
 
 export function sessionStats(solves: Solve[]) {
   const times = solves.map(effective)
   const averages: AvgStat[] = SIZES.map(([label, size]) => {
     // Skip the work for averages the session can't have yet.
-    if (solves.length < size) return { label, size, current: null, best: null }
+    if (solves.length < size) return { label, size, current: null, best: null, bestEnd: -1 }
     const roll = rolling(solves, size)
-    return { label, size, current: roll[roll.length - 1] ?? null, best: minOf(roll) }
+    const bestEnd = minIndex(roll)
+    return { label, size, current: roll[roll.length - 1] ?? null, best: bestEnd < 0 ? null : roll[bestEnd], bestEnd }
   })
   const finite = times.filter((t) => t !== Infinity)
   return {
     count: solves.length,
     best: minOf(times),
+    bestIndex: minIndex(times),
     worst: finite.length ? Math.max(...finite) : null,
     mean: finite.length ? finite.reduce((a, b) => a + b, 0) / finite.length : null,
     dnfs: times.length - finite.length,

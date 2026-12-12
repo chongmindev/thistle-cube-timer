@@ -110,7 +110,13 @@ export function SessionsView({
           </div>
         </header>
 
-        <StatsTable solves={current.solves} stats={stats} decimals={decimals} />
+        <StatsTable
+          solves={current.solves}
+          stats={stats}
+          decimals={decimals}
+          onOpenSolve={setOpenId}
+          onOpenAverage={(end, size) => setOpenAvg({ end, size })}
+        />
 
         <p className="session-summary">
           {stats.count} solves, mean {formatMs(stats.mean, decimals)}, worst {formatMs(stats.worst, decimals)}
